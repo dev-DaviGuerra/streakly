@@ -1,0 +1,25 @@
+{
+  "name": "streakly",
+  "version": "1.0.0",
+  "description": "Controle de hábitos diários (Habit Tracker)",
+  "private": true,
+  "type": "module",
+  "main": "backend/server.js",
+  "scripts": {
+    "start": "node backend/server.js",
+    "dev": "node --watch --env-file=.env backend/server.js",
+    "test": "node --test --test-concurrency=1 backend/test/*.test.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "helmet": "^9.0.0",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "eslint": "^10.17.0",
+    "eslint-plugin-sonarjs": "^4.2.3"
+  }
+}

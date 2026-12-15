@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Streakly | Controle de hábitos</title>
+  <meta name="description" content="Registre e acompanhe seus hábitos diários.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/estilo.css">
+</head>
+<body>
+  <header class="topo">
+    <a class="marca" href="#hoje"><img src="/favicon.svg" alt="" width="28" height="28">Streakly</a>
+    <nav aria-label="Principal">
+      <a href="#hoje">Hoje</a>
+      <a href="#habitos">Hábitos</a>
+      <a href="#historico">Histórico</a>
+    </nav>
+  </header>
+
+  <main>
+    <section id="tela-hoje" hidden>
+      <div class="cabecalho">
+        <h1 id="data-hoje"></h1>
+        <div id="resumo-hoje"></div>
+      </div>
+      <div id="lista-hoje"></div>
+    </section>
+
+    <section id="tela-habitos" hidden>
+      <div class="cabecalho">
+        <h1>Hábitos</h1>
+        <button type="button" class="botao" id="novo-habito">Novo hábito</button>
+      </div>
+      <form class="filtros" id="filtros-habitos">
+        <label>Buscar por nome<input type="search" name="busca" maxlength="60"></label>
+        <label>Categoria<select name="categoria" data-categorias><option value="">Todas</option></select></label>
+        <label>Situação
+          <select name="situacao">
+            <option value="">Todas</option>
+            <option value="ativo">Ativo</option>
+            <option value="pausado">Pausado</option>
+          </select>
+        </label>
+        <button type="reset" class="botao leve">Limpar filtros</button>
+      </form>
+      <div id="tabela-habitos"></div>
+    </section>
+
+    <section id="tela-historico" hidden>
+      <div class="cabecalho">
+        <h1>Histórico</h1>
+        <button type="button" class="botao" id="novo-registro">Novo registro</button>
+      </div>
+      <form class="filtros" id="filtros-historico">
+        <label>Hábito<select name="habito_id" data-habitos><option value="">Todos</option></select></label>
+        <label>De<input type="date" name="de"></label>
+        <label>Até<input type="date" name="ate"></label>
+        <label>Situação
+          <select name="situacao">
+            <option value="">Todas</option>
+            <option value="cumprido">Cumprido</option>
+            <option value="parcial">Parcial</option>
+          </select>
+        </label>
+        <button type="reset" class="botao leve">Limpar filtros</button>
+      </form>
+      <div id="tabela-historico"></div>
+    </section>
+  </main>
+
+  <dialog id="dialogo-habito" aria-labelledby="titulo-habito">
+    <form method="dialog">
+      <h2 id="titulo-habito"></h2>
+      <label>Nome<input name="nome" required maxlength="60" placeholder="Beber água"></label>
+      <label>Categoria<select name="categoria" required data-categorias></select></label>
+      <div class="par">
+        <label>Meta por dia<input name="meta_diaria" type="number" required min="1" max="100000"></label>
+        <label>Unidade<input name="unidade" required maxlength="20" placeholder="ml, minutos, páginas"></label>
+      </div>
+      <label>Quanto somar a cada toque no botão +<input name="passo" type="number" required min="1" max="100000"></label>
+      <label class="marcar"><input name="ativo" type="checkbox"> Ativo (aparece na tela Hoje)</label>
+      <p class="erro" role="alert"></p>
+      <div class="acoes">
+        <button type="button" class="botao leve" data-fechar>Cancelar</button>
+        <button type="submit" class="botao">Salvar hábito</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dialogo-registro" aria-labelledby="titulo-registro">
+    <form method="dialog">
+      <h2 id="titulo-registro"></h2>
+      <label>Hábito<select name="habito_id" required data-habitos></select></label>
+      <div class="par">
+        <label>Data<input name="data" type="date" required></label>
+        <label>Quantidade<input name="quantidade" type="number" required min="0" max="1000000"></label>
+      </div>
+      <label>Observação (opcional)<input name="observacao" maxlength="200"></label>
+      <p class="erro" role="alert"></p>
+      <div class="acoes">
+        <button type="button" class="botao leve" data-fechar>Cancelar</button>
+        <button type="submit" class="botao">Salvar registro</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dialogo-excluir" aria-labelledby="titulo-excluir">
+    <form method="dialog">
+      <h2 id="titulo-excluir"></h2>
+      <p id="texto-excluir"></p>
+      <p class="erro" role="alert"></p>
+      <div class="acoes">
+        <button type="button" class="botao leve" data-fechar>Cancelar</button>
+        <button type="submit" class="botao perigo">Excluir</button>
+      </div>
+    </form>
+  </dialog>
+
+  <p id="aviso" role="status"></p>
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

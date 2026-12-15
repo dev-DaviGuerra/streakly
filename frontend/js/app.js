@@ -1,4 +1,5 @@
 import { api } from './api.js';
+import { pedirLogin } from './entrar.js';
 import { carregarHoje } from './hoje.js';
 import { criarTabela } from './tabela.js';
 import { CATEGORIAS, abrirDialogo, avisar, confirmarExclusao, dataBr, el, hojeLocal, nivel, numero } from './ui.js';
@@ -139,5 +140,23 @@ function navegar() {
   }
   TELAS[tela]();
 }
-window.addEventListener('hashchange', navegar);
-navegar();
+
+/* Sessão */
+function abrirApp() {
+  $('nav').hidden = false;
+  window.addEventListener('hashchange', navegar);
+  navegar();
+}
+
+$('#sair').addEventListener('click', async () => {
+  try {
+    await api.incluir('/auth/sair');
+    location.reload(); // descarta da memória tudo o que era desta conta
+  } catch (falha) {
+    avisar(falha.message);
+  }
+});
+
+const logado = await api.buscar('/auth/eu').then(() => true, () => false);
+if (logado) abrirApp();
+else pedirLogin(abrirApp);

@@ -12,10 +12,16 @@ Stack: Node.js 22, Express 5, PostgreSQL (Neon), HTML, CSS e JavaScript sem fram
 | BD2 | Inclusão, alteração e exclusão | `inserir`, `alterar` e `excluir` nos mesmos arquivos; tabelas em `sql/01_schema.sql` | Hábitos e Histórico |
 | QSS | Relatório do SonarQube | escopo em `.sonarcloud.properties` (`backend/src`) | Painel do SonarQube Cloud |
 
+## Login
+
+Cada pessoa vê só os próprios hábitos. A senha é guardada como hash com sal (scrypt) e a sessão fica em um cookie `HttpOnly`, `Secure` e `SameSite=Strict`. Toda consulta filtra pelo `usuario_id` da sessão, que nunca vem do navegador.
+
 ## API
 
 | Método | Rota | O que faz |
 |---|---|---|
+| POST | `/api/auth/cadastro`, `/api/auth/entrar`, `/api/auth/sair` | Conta e sessão |
+| GET | `/api/auth/eu` | Usuário da sessão |
 | GET | `/api/habitos` | Lista com `pagina`, `limite`, `busca`, `categoria`, `situacao`, `ordenar`, `direcao` |
 | GET | `/api/habitos/painel?data=AAAA-MM-DD` | Progresso do dia, últimos 14 dias e sequência |
 | POST, PUT, DELETE | `/api/habitos` e `/api/habitos/:id` | Inclui, altera e exclui |
@@ -25,7 +31,7 @@ Stack: Node.js 22, Express 5, PostgreSQL (Neon), HTML, CSS e JavaScript sem fram
 
 ## Rodar localmente
 
-1. Crie um banco PostgreSQL e execute `sql/01_schema.sql` e depois `sql/02_dados_exemplo.sql`.
+1. Crie um banco PostgreSQL e execute `sql/01_schema.sql`.
 2. Copie `.env.example` para `.env` e preencha `DATABASE_URL`.
 3. `npm install` e `npm run dev`. Abra http://localhost:3000.
 
@@ -39,5 +45,6 @@ Web Service ligado a este repositório, com build `npm ci --omit=dev`, start `np
 
 ## Limitações conhecidas
 
-- Não há login: todos que abrem o site veem e editam os mesmos dados.
+- Não há recuperação de senha nem confirmação de e-mail.
+- Não há limite de tentativas de login.
 - Mudar a meta de um hábito recalcula a situação dos registros antigos.

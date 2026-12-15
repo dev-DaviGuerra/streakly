@@ -10,6 +10,8 @@ async function chamar(metodo, rota, corpo) {
     throw new Error('Sem conexão com o servidor. Verifique a internet e tente de novo.');
   }
   if (resposta.status === 204) return null;
+  // Sessão expirada no meio do uso: recarregar leva à tela de entrada
+  if (resposta.status === 401 && !rota.startsWith('/auth')) location.reload();
   const dados = await resposta.json().catch(() => ({}));
   if (!resposta.ok) throw new Error(dados.erro ?? 'O servidor não respondeu como esperado.');
   return dados;

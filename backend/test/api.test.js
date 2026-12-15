@@ -8,15 +8,21 @@ const opcoes = { skip: urlTeste ? false : 'defina DATABASE_URL_TESTE' };
 let servidor;
 let pool;
 let base;
+let ana; // cookies de sessão de duas pessoas diferentes
+let bia;
 
-async function chamar(metodo, rota, corpo) {
+async function chamar(metodo, rota, corpo, cookie = ana) {
   const resposta = await fetch(base + rota, {
     method: metodo,
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', Cookie: cookie ?? '' },
     body: corpo && JSON.stringify(corpo),
   });
   const texto = await resposta.text();
-  return { status: resposta.status, corpo: texto && JSON.parse(texto) };
+  return {
+    status: resposta.status,
+    corpo: texto && JSON.parse(texto),
+    cookie: resposta.headers.get('set-cookie'),
+  };
 }
 
 before(async () => {
@@ -24,12 +30,16 @@ before(async () => {
   process.env.DATABASE_URL = urlTeste;
   ({ pool } = await import('../src/db.js'));
   const { criarApp } = await import('../src/app.js');
-  for (const arquivo of ['01_schema.sql', '02_dados_exemplo.sql']) {
-    await pool.query(await readFile(new URL(`../../sql/${arquivo}`, import.meta.url), 'utf8'));
-  }
+  await pool.query(await readFile(new URL('../../sql/01_schema.sql', import.meta.url), 'utf8'));
   servidor = criarApp().listen(0);
   await new Promise((pronto) => { servidor.once('listening', pronto); });
   base = `http://localhost:${servidor.address().port}/api`;
+  const conta = async (nome, exemplos) => {
+    const corpo = { nome, email: `${nome}@teste.com`, senha: 'senha-de-teste', exemplos };
+    return (await chamar('POST', '/auth/cadastro', corpo, '')).cookie.split(';')[0];
+  };
+  ana = await conta('ana', true);
+  bia = await conta('bia', false);
 });
 
 after(async () => {
@@ -112,4 +122,55 @@ test('entradas inválidas respondem 400 ou 404, nunca 500', opcoes, async () => 
   assert.equal((await chamar('POST', '/registros', { habito_id: 999999, data: '2026-12-01', quantidade: 1 })).status, 404);
   assert.equal((await chamar('GET', '/registros?de=2026-02-30')).status, 400);
   assert.equal((await chamar('GET', '/nada')).status, 404);
+});
+
+test('sem login, a API recusa tudo', opcoes, async () => {
+  for (const rota of ['/habitos', '/habitos/painel?data=2026-12-01', '/registros', '/auth/eu']) {
+    assert.equal((await chamar('GET', rota, undefined, '')).status, 401);
+    assert.equal((await chamar('GET', rota, undefined, 'sessao=inventada')).status, 401);
+  }
+});
+
+test('uma pessoa não vê nem altera os dados da outra', opcoes, async () => {
+  const { corpo: deAna } = await chamar('GET', '/registros');
+  const [registro] = deAna.itens;
+  assert.ok(deAna.total > 100);
+  assert.equal((await chamar('GET', '/habitos', undefined, bia)).corpo.total, 0);
+  assert.equal((await chamar('GET', '/registros', undefined, bia)).corpo.total, 0);
+  assert.deepEqual((await chamar('GET', '/habitos/painel?data=2026-12-01', undefined, bia)).corpo, []);
+
+  const alvo = { habito_id: registro.habito_id, data: '2026-01-01', quantidade: 1 };
+  const proprio = (await chamar('POST', '/habitos', novo, bia)).corpo;
+  const tentativas = [
+    ['PUT', `/habitos/${registro.habito_id}`, novo],
+    ['DELETE', `/habitos/${registro.habito_id}`],
+    ['POST', '/registros', alvo],
+    ['POST', '/registros/somar', { ...alvo, variacao: 1 }],
+    ['PUT', `/registros/${registro.id}`, { ...alvo, habito_id: proprio.id }],
+    ['DELETE', `/registros/${registro.id}`],
+  ];
+  for (const [metodo, rota, corpo] of tentativas) {
+    assert.equal((await chamar(metodo, rota, corpo, bia)).status, 404, `${metodo} ${rota}`);
+  }
+  // Nem mover um registro próprio para o hábito de outra pessoa
+  const meu = await chamar('POST', '/registros', { ...alvo, habito_id: proprio.id }, bia);
+  assert.equal((await chamar('PUT', `/registros/${meu.corpo.id}`, alvo, bia)).status, 404);
+  assert.equal((await chamar('GET', '/registros')).corpo.total, deAna.total);
+});
+
+test('login confere a senha, e sair encerra a sessão', opcoes, async () => {
+  const dados = { email: ' ANA@teste.com ', senha: 'senha-de-teste' };
+  assert.equal((await chamar('POST', '/auth/entrar', { ...dados, senha: 'errada-errada' }, '')).status, 401);
+  assert.equal((await chamar('POST', '/auth/cadastro', { ...dados, nome: 'Outra' }, '')).status, 409);
+
+  const entrada = await chamar('POST', '/auth/entrar', dados, '');
+  assert.match(entrada.cookie, /HttpOnly; Secure; SameSite=Strict/);
+  assert.equal(entrada.corpo.senha_hash, undefined);
+  const cookie = entrada.cookie.split(';')[0];
+  assert.equal((await chamar('GET', '/auth/eu', undefined, cookie)).corpo.nome, 'ana');
+  assert.equal((await chamar('POST', '/auth/sair', undefined, cookie)).status, 204);
+  assert.equal((await chamar('GET', '/auth/eu', undefined, cookie)).status, 401);
+
+  const { rows } = await pool.query('SELECT senha_hash FROM usuarios');
+  assert.ok(rows.every((u) => !u.senha_hash.includes('senha-de-teste')));
 });

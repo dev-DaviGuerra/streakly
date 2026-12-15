@@ -3,9 +3,26 @@
 
 DROP TABLE IF EXISTS registros;
 DROP TABLE IF EXISTS habitos;
+DROP TABLE IF EXISTS sessoes;
+DROP TABLE IF EXISTS usuarios;
+
+CREATE TABLE usuarios (
+  id         INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  nome       VARCHAR(60)  NOT NULL CHECK (LENGTH(TRIM(nome)) > 0),
+  email      VARCHAR(120) NOT NULL UNIQUE CHECK (email = LOWER(email)),
+  senha_hash VARCHAR(200) NOT NULL, -- nunca a senha, só o hash com sal
+  criado_em  TIMESTAMPTZ  NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE sessoes (
+  token_hash CHAR(64)    PRIMARY KEY,
+  usuario_id INTEGER     NOT NULL REFERENCES usuarios (id) ON DELETE CASCADE,
+  expira_em  TIMESTAMPTZ NOT NULL
+);
 
 CREATE TABLE habitos (
   id          INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  usuario_id  INTEGER      NOT NULL REFERENCES usuarios (id) ON DELETE CASCADE,
   nome        VARCHAR(60)  NOT NULL CHECK (LENGTH(TRIM(nome)) > 0),
   categoria   VARCHAR(20)  NOT NULL
               CHECK (categoria IN ('saude', 'estudo', 'exercicio', 'leitura', 'hobby')),
@@ -17,8 +34,8 @@ CREATE TABLE habitos (
   CONSTRAINT ck_passo_ate_meta CHECK (passo <= meta_diaria)
 );
 
--- Não permite dois hábitos com o mesmo nome, ignorando maiúsculas
-CREATE UNIQUE INDEX uq_habitos_nome ON habitos (LOWER(nome));
+-- O mesmo usuário não repete o nome do hábito, ignorando maiúsculas
+CREATE UNIQUE INDEX uq_habitos_nome ON habitos (usuario_id, LOWER(nome));
 
 CREATE TABLE registros (
   id         INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

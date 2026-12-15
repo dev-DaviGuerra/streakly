@@ -50,6 +50,34 @@ export function paginacao(query) {
   return { pagina, limite, deslocamento: (pagina - 1) * limite };
 }
 
+function email(valor) {
+  const limpo = texto(valor, 'E-mail', 120).toLowerCase();
+  const [usuario, dominio, ...resto] = limpo.split('@');
+  if (!usuario || !dominio?.includes('.') || resto.length > 0 || limpo.includes(' ')) {
+    throw new ErroHttp(400, 'Informe um e-mail válido.');
+  }
+  return limpo;
+}
+
+function senha(valor) {
+  if (typeof valor !== 'string' || valor.length < 8 || valor.length > 100) {
+    throw new ErroHttp(400, 'A senha deve ter de 8 a 100 caracteres.');
+  }
+  return valor;
+}
+
+export function corpoLogin(corpo = {}) {
+  return { email: email(corpo.email), senha: senha(corpo.senha) };
+}
+
+export function corpoCadastro(corpo = {}) {
+  return {
+    nome: texto(corpo.nome, 'Nome', 60),
+    ...corpoLogin(corpo),
+    exemplos: corpo.exemplos === true,
+  };
+}
+
 export function corpoHabito(corpo = {}) {
   const meta = inteiro(corpo.meta_diaria, 'Meta diária', 1, 100000);
   return {

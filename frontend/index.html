@@ -11,14 +11,29 @@
 <body>
   <header class="topo">
     <a class="marca" href="#hoje"><img src="/favicon.svg" alt="" width="28" height="28">Streakly</a>
-    <nav aria-label="Principal">
+    <nav aria-label="Principal" hidden>
       <a href="#hoje">Hoje</a>
       <a href="#habitos">Hábitos</a>
       <a href="#historico">Histórico</a>
+      <button type="button" id="sair">Sair</button>
     </nav>
   </header>
 
   <main>
+    <section id="tela-entrar" hidden>
+      <form class="entrada" id="form-entrar">
+        <h1></h1>
+        <p class="apoio">Cada conta vê só os próprios hábitos.</p>
+        <label data-cadastro>Nome<input name="nome" required maxlength="60" autocomplete="name"></label>
+        <label>E-mail<input name="email" type="email" required maxlength="120" autocomplete="email"></label>
+        <label>Senha<input name="senha" type="password" required minlength="8" maxlength="100"></label>
+        <label class="marcar" data-cadastro><input name="exemplos" type="checkbox"> Começar com 30 dias de dados de exemplo</label>
+        <p class="erro" role="alert"></p>
+        <button type="submit" class="botao"></button>
+        <button type="button" class="link" id="trocar-modo"></button>
+      </form>
+    </section>
+
     <section id="tela-hoje" hidden>
       <div class="cabecalho">
         <h1 id="data-hoje"></h1>
